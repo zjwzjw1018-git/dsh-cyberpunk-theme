@@ -1,0 +1,6 @@
+# bundle patch: insert this plugin's row into the host composition tree.
+# `dsh plugin add` reconciles this bundle into the profile and mounts the row;
+# `name` must equal the package name (client-modules resolves it that way).
+- insert:
+    - id: cyberpunk-theme
+      name: dsh-cyberpunk-theme
