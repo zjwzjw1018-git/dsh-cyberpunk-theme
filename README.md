@@ -17,7 +17,7 @@
 从 GitHub 克隆并安装：
 
 ```sh
-git clone https://github.com/<你的用户名>/dsh-cyberpunk-theme.git
+git clone https://github.com/zjwzjw1018-git/dsh-cyberpunk-theme.git
 dsh plugin --profile web add ./dsh-cyberpunk-theme
 dsh web
 ```

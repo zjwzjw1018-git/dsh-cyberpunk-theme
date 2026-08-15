@@ -4,6 +4,14 @@
   "description": "Cyberpunk theme for the DeepSeek Harness Web UI",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zjwzjw1018-git/dsh-cyberpunk-theme.git"
+  },
+  "homepage": "https://github.com/zjwzjw1018-git/dsh-cyberpunk-theme",
+  "bugs": {
+    "url": "https://github.com/zjwzjw1018-git/dsh-cyberpunk-theme/issues"
+  },
   "main": "./index.js",
   "exports": {
     ".": "./index.js",
