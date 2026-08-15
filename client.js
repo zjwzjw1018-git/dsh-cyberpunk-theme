@@ -52,9 +52,14 @@ window.__ModuleLoader__.load({
         "radial-gradient(340px 280px at 5% 96%, rgba(255,42,109,.22), transparent 62%),",
         /* 右上角小光晕 */
         "radial-gradient(300px 240px at 96% 4%, rgba(255,42,109,.15), transparent 60%);",
-        "background-size:100% 8px, 100% 2px, 4px 100%, 12px 100%, 22px 100%, auto, auto;",
+        "background-size:100% 14px, 100% 3px, 4px 100%, 12px 100%, 22px 100%, auto, auto;",
         "background-position:0 0, 0 0, 100% 0, 100% 0, 100% 0, 0 0, 0 0;",
         "background-repeat:no-repeat;",
+        "animation:cyberpunk-strip-breathe 7s ease-in-out infinite;",
+        "}",
+        "@keyframes cyberpunk-strip-breathe{",
+        "0%,100%{opacity:.45;}",
+        "50%{opacity:.9;}",
         "}",
         /* scanlines: faint CRT-style horizontal lines */
         "body[data-ds-dark-theme]::after{",
@@ -108,6 +113,19 @@ window.__ModuleLoader__.load({
         "body[data-ds-dark-theme] ::selection{background:rgba(0,240,255,.32);color:#eafdff;}",
         /* ===== 对话区：霓虹倒映氛围 ===== */
         "[data-slot=\"conversation\"]{position:relative;isolation:isolate;}",
+        /* 水波：不断扩散的霓虹波纹（3 组具体 keyframes，保证 box-shadow 动画正确插值） */
+        "@keyframes cyberpunk-wave-1{",
+        "0%{box-shadow:0 0 0 0 rgba(0,240,255,.14);opacity:1;}",
+        "100%{box-shadow:0 0 0 320px rgba(0,240,255,0);opacity:0;}",
+        "}",
+        "@keyframes cyberpunk-wave-2{",
+        "0%{box-shadow:0 0 0 0 rgba(255,42,109,.12);opacity:1;}",
+        "100%{box-shadow:0 0 0 480px rgba(255,42,109,0);opacity:0;}",
+        "}",
+        "@keyframes cyberpunk-wave-3{",
+        "0%{box-shadow:0 0 0 0 rgba(180,77,255,.12);opacity:1;}",
+        "100%{box-shadow:0 0 0 400px rgba(180,77,255,0);opacity:0;}",
+        "}",
         /* 霓虹倒影 + 水汽 + 角落霓虹光斑 */
         "[data-slot=\"conversation\"]::after{",
         "content:'';position:absolute;left:0;right:0;bottom:0;height:160px;pointer-events:none;z-index:2;",
@@ -118,7 +136,17 @@ window.__ModuleLoader__.load({
         "linear-gradient(180deg, transparent, rgba(0,240,255,.05) 45%, rgba(255,42,109,.09) 100%);",
         "animation:cyberpunk-reflect 5s ease-in-out infinite;",
         "}",
-        "@keyframes cyberpunk-reflect{0%,100%{opacity:.55}50%{opacity:1}}"
+        "@keyframes cyberpunk-reflect{0%,100%{opacity:.55}50%{opacity:1}}",
+        /* 侧边栏与对话区之间的分割线 → 粉色灯带 */
+        "body[data-ds-dark-theme] div:has(> [data-slot=\"sidebar\"]){",
+        "border-right:2px solid rgba(255,42,109,.55);",
+        "box-shadow:4px 0 18px -4px rgba(255,42,109,.45);",
+        "animation:cyberpunk-divider-breathe 6s ease-in-out infinite;",
+        "}",
+        "@keyframes cyberpunk-divider-breathe{",
+        "0%,100%{opacity:.55;}",
+        "50%{opacity:.95;}",
+        "}"
       ].join("");
       document.head.appendChild(style);
     }
@@ -412,6 +440,54 @@ window.__ModuleLoader__.load({
           offTheme();
           document.removeEventListener("mousemove", onMove);
           if (glow.parentNode) glow.parentNode.removeChild(glow);
+        };
+      });
+
+      // 对话区水波：3 个大小、位置、颜色、扩散半径各异的波纹，错开节奏扩散。
+      ctx.effect(function () {
+        if (typeof document === "undefined" || !document.body) return;
+        var waves = [];
+        var WAVE_DEFS = [
+          { left: 45, bottom: 40, size: 20, anim: "cyberpunk-wave-1", dur: "5s", delay: "0s" },
+          { left: 72, bottom: 26, size: 14, anim: "cyberpunk-wave-2", dur: "6.5s", delay: "1.8s" },
+          { left: 24, bottom: 34, size: 17, anim: "cyberpunk-wave-3", dur: "5.8s", delay: "3.2s" }
+        ];
+        var insertWaves = function (host) {
+          for (var i = 0; i < WAVE_DEFS.length; i++) {
+            var def = WAVE_DEFS[i];
+            var el = document.createElement("div");
+            el.style.cssText =
+              "position:absolute;left:" + def.left + "%;bottom:" + def.bottom + "%;" +
+              "width:" + def.size + "px;height:" + def.size + "px;border-radius:50%;" +
+              "pointer-events:none;z-index:1;mix-blend-mode:screen;opacity:0;" +
+              "animation:" + def.anim + " " + def.dur + " ease-out infinite;" +
+              "animation-delay:" + def.delay + ";";
+            host.appendChild(el);
+            waves.push(el);
+          }
+        };
+        var cleanup = function () {
+          for (var i = 0; i < waves.length; i++) {
+            if (waves[i].parentNode) waves[i].parentNode.removeChild(waves[i]);
+          }
+          waves = [];
+        };
+        var host = document.querySelector('[data-slot="conversation"]');
+        if (host) {
+          insertWaves(host);
+          return cleanup;
+        }
+        var observer = new MutationObserver(function () {
+          var h = document.querySelector('[data-slot="conversation"]');
+          if (h) {
+            insertWaves(h);
+            observer.disconnect();
+          }
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+        return function () {
+          observer.disconnect();
+          cleanup();
         };
       });
 
